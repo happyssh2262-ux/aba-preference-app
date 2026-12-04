@@ -603,6 +603,15 @@
                         </span>
                     </div>
                     <div>
+                        <h3 class="text-base sm:text-lg font-black text-amber-950 group-hover:text-white transition">시행 기반 평가</h3>
+                        <p class="text-xs text-slate-600 group-hover:text-amber-100 mt-1 leading-relaxed transition">
+                            단일 자극(SS), 짝 자극(PS), 중다 자극 대체 있음(MSW) 및 대체 없음(MSWO) 체계적 시행 기록
+                        </p>
+                    </div>
+                </button>
+            </div>
+        </section>
+
         <!-- 활성화된 평가 상단 뒤로가기 / 직관적 4대 탭 빠른 전환 바 -->
         <nav id="active-method-topbar" class="hidden bg-white p-2.5 sm:p-3 rounded-2xl shadow-sm border-2 border-slate-200 flex-wrap items-center justify-between gap-2 no-print">
             <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-1.5 sm:gap-2 w-full sm:w-auto flex-1">
@@ -1091,6 +1100,82 @@
             </div>
         </section>
 
+        <!-- ===================================================================== -->
+        <!-- 탭 4: 종합 결과 리포트                                                  -->
+        <!-- ===================================================================== -->
+        <section id="tab-report" class="tab-content hidden space-y-5">
+            <div class="bg-white rounded-2xl p-5 shadow-xs border border-slate-200 flex flex-wrap items-center justify-between gap-3 no-print">
+                <div>
+                    <h3 class="font-extrabold text-slate-900 text-base sm:text-lg">자극 선호도 평가 종합 결과 리포트</h3>
+                    <p class="text-xs text-slate-500 mt-0.5">질문하기 · 관찰하기 · 시행 기반 평가의 통합 상위 후보와 강화제 유형별 분석 및 회차별 변화 추이를 확인합니다.</p>
+                </div>
+                <button onclick="window.print()" class="px-4 py-2 rounded-xl bg-purple-700 hover:bg-purple-800 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-xs transition">
+                    <i data-lucide="printer" class="w-4 h-4"></i>
+                    <span>종합 리포트 인쇄 / PDF</span>
+                </button>
+            </div>
+
+            <!-- 상위 잠재적 강화제 통합 순위 -->
+            <div class="bg-white rounded-2xl p-5 shadow-xs border border-slate-200 space-y-3 print-card">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                    <div>
+                        <h4 class="font-extrabold text-slate-800 text-base">Ⅰ. 상위 잠재적 강화제 통합 후보</h4>
+                        <p class="text-xs text-slate-500 mt-0.5">여러 평가 절차에서 공통적으로 높은 선호도를 보인 자극 목록입니다.</p>
+                    </div>
+                    <span id="report-session-badge" class="text-xs font-extrabold px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200"></span>
+                </div>
+                <div id="report-top-stimuli-list" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+            </div>
+
+            <!-- 강화제 유형별 요약 -->
+            <div class="bg-white rounded-2xl p-5 shadow-xs border border-slate-200 space-y-3 print-card">
+                <div>
+                    <h4 class="font-extrabold text-slate-800 text-base">Ⅱ. 강화제 유형별 평가 결과 요약</h4>
+                    <p class="text-xs text-slate-500 mt-0.5">음식 · 유형 · 사회적 · 활동 강화제 영역별 상위 선호 자극입니다.</p>
+                </div>
+                <div id="report-by-category-grid" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+            </div>
+
+            <!-- 날짜별 평가 회차 추이 비교 -->
+            <div class="bg-white rounded-2xl p-5 shadow-xs border border-slate-200 space-y-3 print-card">
+                <div>
+                    <h4 class="font-extrabold text-slate-800 text-base">Ⅲ. 날짜별 평가 회차(재평가) 선호 변화 비교</h4>
+                    <p class="text-xs text-slate-500 mt-0.5">시간 경과 및 동기(결핍·포만) 변화에 따른 회차별 1~3위 선호 자극 추이입니다.</p>
+                </div>
+                <div id="report-timeline-comparison" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+            </div>
+
+            <!-- 평가자 최종 잠재적 강화제 확정 및 강화제 평가 계획 메모 -->
+            <div class="bg-white rounded-2xl p-5 shadow-xs border border-slate-200 space-y-4 print-card">
+                <div>
+                    <h4 class="font-extrabold text-slate-800 text-base">Ⅳ. 영역별 최종 선별 강화제 및 후속 강화제 평가(Reinforcer Assessment) 계획</h4>
+                    <p class="text-xs text-slate-500 mt-0.5">중재에 활용할 영역별 잠재적 강화제를 확정하고 표적행동 증가 검증 계획을 기록합니다.</p>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                    <div class="bg-rose-50/50 p-3 rounded-xl border border-rose-200">
+                        <label class="block font-extrabold text-rose-900 mb-1">🍓 음식 강화제 선별 목록</label>
+                        <input type="text" id="report-cat-edible" oninput="updateReportField('catEdible', this.value)" placeholder="예: 과일 젤리, 미니 크래커" class="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white font-semibold">
+                    </div>
+                    <div class="bg-indigo-50/50 p-3 rounded-xl border border-indigo-200">
+                        <label class="block font-extrabold text-indigo-900 mb-1">🧩 유형 강화제 선별 목록</label>
+                        <input type="text" id="report-cat-tangible" oninput="updateReportField('catTangible', this.value)" placeholder="예: 비눗방울, 자석 블록" class="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white font-semibold">
+                    </div>
+                    <div class="bg-amber-50/50 p-3 rounded-xl border border-amber-200">
+                        <label class="block font-extrabold text-amber-900 mb-1">👏 사회적 강화제 선별 목록</label>
+                        <input type="text" id="report-cat-social" oninput="updateReportField('catSocial', this.value)" placeholder="예: 하이파이브, 밝은 언어적 칭찬" class="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white font-semibold">
+                    </div>
+                    <div class="bg-emerald-50/50 p-3 rounded-xl border border-emerald-200">
+                        <label class="block font-extrabold text-emerald-900 mb-1">🏃 활동 강화제 선별 목록</label>
+                        <input type="text" id="report-cat-activity" oninput="updateReportField('catActivity', this.value)" placeholder="예: 동요 멜로디 듣기, 트램펄린 타기" class="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white font-semibold">
+                    </div>
+                </div>
+                <div class="text-xs">
+                    <label class="block font-extrabold text-slate-700 mb-1">종합 소견 및 강화제 평가(표적행동 검증) 계획</label>
+                    <textarea rows="3" id="report-memo" oninput="updateReportField('memo', this.value)" placeholder="선별된 잠재적 강화제의 제공 조건, 포만 방지 전략, 표적행동 검증 계획을 기록하세요." class="w-full p-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white font-medium"></textarea>
+                </div>
+            </div>
+        </section>
+
         </div><!-- /#student-workspace-container -->
 
     </main>
@@ -1508,6 +1593,8 @@
                     ]
                 }
             };
+        }
+
         function createEmptyStudent(id, name = '신길동', evaluator = '특수교사 신OO', gender = '남') {
             const today = getTodayStr();
             const firstSessionId = 'sess_1_' + Date.now();
@@ -1789,39 +1876,39 @@
             if (!urlInput) return;
             urlInput.select();
             urlInput.setSelectionRange(0, 99999);
-            const qCat = sess.question.recordsByCat.tangible;
-            if (qCat && qCat.parent && qCat.teacher) {
-                qCat.parent.openAnswer = '집에서 비눗방울 불어주기와 촉각 탱탱볼을 가지고 10분 이상 즐겁게 놉니다.';
-                qCat.parent.ratings = { '비눗방울': 5, '촉각 탱탱볼': 4, '자석 블록': 4, 'LED 라이트 볼': 4, '반짝이 팽이': 3, '스티커북': 3 };
-                qCat.parent.ranks = { r1: '비눗방울', r2: '촉각 탱탱볼', r3: '자석 블록', r4: '', r5: '' };
+            document.execCommand('copy');
+            showToast('공유 링크가 클립보드에 복사되었습니다!', 'success');
+        }
 
-                qCat.teacher.openAnswer = '쉬는 시간에 비눗방울과 LED 라이트 볼을 가장 먼저 집어 들고 시선을 고정합니다.';
-                qCat.teacher.ratings = { '비눗방울': 5, '촉각 탱탱볼': 3, '자석 블록': 4, 'LED 라이트 볼': 5, '반짝이 팽이': 4, '스티커북': 3 };
-                qCat.teacher.ranks = { r1: '비눗방울', r2: 'LED 라이트 볼', r3: '자석 블록', r4: '', r5: '' };
-            }
+        function showToast(msg, type = 'info') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+            const el = document.createElement('div');
+            el.className = `px-4 py-2.5 rounded-2xl text-xs font-extrabold shadow-lg transition-all ${
+                type === 'success' ? 'bg-emerald-600 text-white' : (type === 'error' ? 'bg-rose-600 text-white' : 'bg-slate-900 text-white')
+            }`;
+            el.textContent = msg;
+            container.appendChild(el);
+            setTimeout(() => {
+                el.style.opacity = '0';
+                setTimeout(() => el.remove(), 300);
+            }, 2600);
+        }
 
-            sess.observe.targetMin = 5;
-            sess.observe.items = [
-                { id: 'obs_s1', name: '비눗방울', elapsedSec: 135, isRunning: false, status: 'paused', lastTick: null },
-                { id: 'obs_s2', name: '동요 멜로디 듣기', elapsedSec: 82, isRunning: false, status: 'paused', lastTick: null },
-                { id: 'obs_s3', name: 'LED 라이트 볼', elapsedSec: 54, isRunning: false, status: 'paused', lastTick: null },
-                { id: 'obs_s4', name: '자석 블록', elapsedSec: 21, isRunning: false, status: 'paused', lastTick: null }
-            ];
-
-            const mswo = sess.trial.byCat.tangible.mswo;
-            mswo.rounds = [
-                { roundNum: 1, order: ['비눗방울', 'LED 라이트 볼', '자석 블록', '촉각 탱탱볼', '반짝이 팽이', '스티커북'] },
-                { roundNum: 2, order: ['비눗방울', '자석 블록', 'LED 라이트 볼', '반짝이 팽이', '촉각 탱탱볼', '스티커북'] }
-            ];
-
-            sess.report = {
-                catEdible: '과일 젤리, 미니 크래커',
-                catTangible: '비눗방울, LED 라이트 볼, 자석 블록',
-                catSocial: '하이파이브, 밝은 언어적 칭찬',
-                catActivity: '동요 멜로디 듣기, 퍼즐 맞추기',
-                memo: '1순위 잠재적 강화제인 [비눗방울]과 [동요 멜로디 듣기]를 과제 완료 직후 15초간 제공하여 표적행동(착석 및 과제 수행) 빈도가 실제로 증가하는지 강화제 평가를 진행함.'
-            };
+        function openCustomModal(title, message, onConfirm) {
             const modal = document.getElementById('custom-modal');
+            const titleEl = document.getElementById('modal-title');
+            const msgEl = document.getElementById('modal-message');
+            const confirmBtn = document.getElementById('modal-confirm-btn');
+            if (!modal) return;
+            if (titleEl) titleEl.textContent = title || '확인';
+            if (msgEl) msgEl.textContent = message || '';
+            if (confirmBtn) {
+                confirmBtn.onclick = () => {
+                    closeCustomModal();
+                    if (typeof onConfirm === 'function') onConfirm();
+                };
+            }
             modal.classList.remove('hidden');
             modal.classList.add('flex');
         }
@@ -3969,11 +4056,17 @@
                 }).join('');
             }
 
-            document.getElementById('report-cat-edible').value = sess.report.catEdible || '';
-            document.getElementById('report-cat-tangible').value = sess.report.catTangible || '';
-            document.getElementById('report-cat-social').value = sess.report.catSocial || '';
-            document.getElementById('report-cat-activity').value = sess.report.catActivity || sess.report.catSensory || '';
-            document.getElementById('report-memo').value = sess.report.memo || '';
+            if (!sess.report) sess.report = {};
+            const elEdible = document.getElementById('report-cat-edible');
+            if (elEdible) elEdible.value = sess.report.catEdible || '';
+            const elTangible = document.getElementById('report-cat-tangible');
+            if (elTangible) elTangible.value = sess.report.catTangible || '';
+            const elSocial = document.getElementById('report-cat-social');
+            if (elSocial) elSocial.value = sess.report.catSocial || '';
+            const elActivity = document.getElementById('report-cat-activity');
+            if (elActivity) elActivity.value = sess.report.catActivity || sess.report.catSensory || '';
+            const elMemo = document.getElementById('report-memo');
+            if (elMemo) elMemo.value = sess.report.memo || '';
         }
 
         function exportStudentJSON() {
