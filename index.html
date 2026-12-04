@@ -95,8 +95,8 @@
             }
         })();
     </script>
-    <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-    <script src="https://cdn.jsdelivr.net/npm/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1180,7 +1180,135 @@
 
     </main>
 
-    
+    <!-- 클라우드 인증 및 개인별 데이터 격리 저장 모듈 -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import {
+            getAuth,
+            GoogleAuthProvider,
+            signInWithPopup,
+            signInWithCustomToken,
+            signInAnonymously,
+            signOut,
+            onAuthStateChanged
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import {
+            getFirestore,
+            doc,
+            setDoc,
+            deleteDoc,
+            onSnapshot,
+            collection
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'aba-preference-app';
+        let firebaseConfig = {
+            apiKey: "AIzaSyDfK1tjfFDP4a2hiKeOQix7Xq8kqso6GlI",
+            authDomain: "aba-preference-app.firebaseapp.com",
+            projectId: "aba-preference-app",
+            storageBucket: "aba-preference-app.firebasestorage.app",
+            messagingSenderId: "812432359593",
+            appId: "1:812432359593:web:e752b9efb38f573157a9b8"
+        };
+        try {
+            if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+                firebaseConfig = JSON.parse(__firebase_config);
+            }
+        } catch (e) {
+            console.warn('기본 firebaseConfig 사용:', e);
+        }
+
+        let auth = null;
+        let db = null;
+        let unsubscribeUserDocs = null;
+
+        if (firebaseConfig && firebaseConfig.apiKey) {
+            const fbApp = initializeApp(firebaseConfig);
+            auth = getAuth(fbApp);
+            db = getFirestore(fbApp);
+
+            if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                signInWithCustomToken(auth, __initial_auth_token).catch(() => {});
+            }
+
+            onAuthStateChanged(auth, (user) => {
+                if (user) {
+                    const displayName = user.displayName || user.email || '특수교사 계정';
+                    const authPayload = {
+                        uid: user.uid,
+                        name: displayName,
+                        email: user.email || '',
+                        isAnonymous: user.isAnonymous
+                    };
+                    if (typeof window.onCloudAuthSuccess === 'function') {
+                        window.onCloudAuthSuccess(authPayload);
+                    } else {
+                        window.__pendingCloudUser = authPayload;
+                    }
+                    subscribePrivateUserStudents(user.uid);
+                } else {
+                    if (unsubscribeUserDocs) {
+                        unsubscribeUserDocs();
+                        unsubscribeUserDocs = null;
+                    }
+                    if (typeof window.onCloudAuthSignedOut === 'function') {
+                        window.onCloudAuthSignedOut();
+                    }
+                }
+            });
+        }
+
+        function subscribePrivateUserStudents(uid) {
+            if (!db || !uid) return;
+            if (unsubscribeUserDocs) unsubscribeUserDocs();
+
+            const userStudentsCol = collection(db, 'artifacts', appId, 'users', uid, 'students');
+            unsubscribeUserDocs = onSnapshot(userStudentsCol, (snapshot) => {
+                const loadedStudents = {};
+                snapshot.forEach((docSnap) => {
+                    loadedStudents[docSnap.id] = docSnap.data();
+                });
+                if (typeof window.syncStudentsFromCloud === 'function') {
+                    window.syncStudentsFromCloud(loadedStudents);
+                } else {
+                    window.__pendingCloudStudents = loadedStudents;
+                }
+            }, (error) => {
+                console.warn('개인 데이터 구독 오류:', error);
+            });
+        }
+
+        window.cloudAuthBridge = {
+            isConfigured: () => Boolean(auth && db),
+            signInWithGoogle: async () => {
+                if (!auth) return null;
+                const provider = new GoogleAuthProvider();
+                provider.setCustomParameters({ prompt: 'select_account' });
+                try {
+                    const result = await signInWithPopup(auth, provider);
+                    return result.user;
+                } catch (err) {
+                    if (err && (err.code === 'auth/popup-blocked' || err.code === 'auth/operation-not-supported-in-this-environment' || err.code === 'auth/unauthorized-domain')) {
+                        const anon = await signInAnonymously(auth);
+                        return anon.user;
+                    }
+                    throw err;
+                }
+            },
+            signOutUser: async () => {
+                if (auth) await signOut(auth);
+            },
+            deleteStudentFromCloud: async (uid, studentId) => {
+                if (!db || !uid || !studentId) return;
+                await deleteDoc(doc(db, 'artifacts', appId, 'users', uid, 'students', studentId));
+            },
+            saveStudentToCloud: async (uid, studentObj) => {
+                if (!db || !uid || !studentObj || !studentObj.id) return;
+                const ref = doc(db, 'artifacts', appId, 'users', uid, 'students', studentObj.id);
+                await setDoc(ref, JSON.parse(JSON.stringify(studentObj)));
+            }
+        };
+    </script>
 
     <script>
         // =========================================================================
@@ -1282,10 +1410,10 @@
         }
 
         function saveState(immediate = false) {
-            try { localStorage.setItem('aba-pref-state', JSON.stringify({ students: appState.students, current: appState.currentStudentId })); } catch (e) {}
             if (!appState.googleUser || !appState.googleUser.uid) return;
             const uid = appState.googleUser.uid;
             const curStu = getCurrentStudent();
+            if (!curStu || !appState.students[curStu.id]) return;
             if (window.cloudAuthBridge && window.cloudAuthBridge.isConfigured()) {
                 if (cloudSaveTimer) clearTimeout(cloudSaveTimer);
                 if (immediate) {
@@ -1516,7 +1644,6 @@
                 if (ids.length > 0) {
                     appState.currentStudentId = ids[0];
                 } else {
-                    // 학생이 0명일 때 자동 재생성하지 않고, 저장되지 않는 임시 객체만 반환
                     if (!window.__dummyStudent) window.__dummyStudent = createEmptyStudent('stu_dummy', '신길동', '특수교사 신OO');
                     return normalizeStudentSessions(window.__dummyStudent);
                 }
@@ -1593,14 +1720,6 @@
         // 2. 저장/불러오기, 모달, 토스트, 화면 전환
         // =========================================================================
         function loadState() {
-            try {
-                const saved = JSON.parse(localStorage.getItem('aba-pref-state') || 'null');
-                if (saved && saved.students) {
-                    appState.students = saved.students;
-                    appState.currentStudentId = saved.students[saved.current] ? saved.current : (Object.keys(saved.students)[0] || '');
-                    return;
-                }
-            } catch (e) {}
             const defaultId = 'stu_default_1';
             appState.students[defaultId] = createEmptyStudent(defaultId, '신길동', '특수교사 신OO');
             appState.currentStudentId = defaultId;
@@ -1635,15 +1754,8 @@
             if (isLocalDeletingSession) return;
             const keys = Object.keys(cloudStudentsMap || {});
             if (keys.length === 0) {
-                const defaultId = 'stu_default_1';
-                const initStu = createEmptyStudent(
-                    defaultId,
-                    '신길동',
-                    (appState.googleUser && !appState.googleUser.isAnonymous) ? appState.googleUser.name : '특수교사 신OO'
-                );
-                appState.students = { [defaultId]: initStu };
-                appState.currentStudentId = defaultId;
-                saveState(true);
+                appState.students = {};
+                appState.currentStudentId = '';
             } else {
                 appState.students = cloudStudentsMap;
                 if (!appState.currentStudentId || !appState.students[appState.currentStudentId]) {
@@ -1881,6 +1993,20 @@
             saveState();
         }
 
+        function removeStudentRecord(studentId) {
+            if (cloudSaveTimer) clearTimeout(cloudSaveTimer);
+            isLocalDeletingSession = true;
+            setTimeout(() => { isLocalDeletingSession = false; }, 1500);
+            delete appState.students[studentId];
+            const ids = Object.keys(appState.students);
+            if (appState.currentStudentId === studentId) appState.currentStudentId = ids[0] || '';
+            if (appState.googleUser && window.cloudAuthBridge && window.cloudAuthBridge.isConfigured()) {
+                window.cloudAuthBridge.deleteStudentFromCloud(appState.googleUser.uid, studentId).catch((e) => {
+                    console.warn('클라우드 학생 삭제 오류:', e);
+                });
+            }
+        }
+
         function studentAvatarSvg(isFemale) {
             if (isFemale) {
                 return '<svg viewBox="0 0 100 100" class="w-full h-full"><rect width="100" height="100" fill="#fce7f3"/><circle cx="21" cy="58" r="10" fill="#5a3420"/><circle cx="79" cy="58" r="10" fill="#5a3420"/><ellipse cx="50" cy="44" rx="27" ry="30" fill="#5a3420"/><path d="M18 100c0-18 14-26 32-26s32 8 32 26z" fill="#f472b6"/><rect x="43" y="62" width="14" height="14" rx="5" fill="#f5c9a6"/><ellipse cx="50" cy="50" rx="21" ry="23" fill="#fbd5b5"/><path d="M28 48c-1-17 9-26 22-26s23 9 22 26c-6-7-12-11-22-11s-16 4-22 11z" fill="#5a3420"/><circle cx="41" cy="52" r="2.6" fill="#2b1a10"/><circle cx="59" cy="52" r="2.6" fill="#2b1a10"/><circle cx="35" cy="59" r="4" fill="#f9a8a0" opacity=".6"/><circle cx="65" cy="59" r="4" fill="#f9a8a0" opacity=".6"/><path d="M44 62q6 5 12 0" fill="none" stroke="#2b1a10" stroke-width="2.2" stroke-linecap="round"/><circle cx="25" cy="46" r="4.5" fill="#ef4444"/><circle cx="75" cy="46" r="4.5" fill="#ef4444"/></svg>';
@@ -1892,10 +2018,7 @@
             const stu = appState.students[studentId];
             if (!stu) return;
             openCustomModal('학생 삭제', `[${stu.meta.name || '이름 없음'}] 학생과 모든 평가 기록을 삭제하시겠습니까? 삭제 후에는 복구할 수 없습니다.`, () => {
-                delete appState.students[studentId];
-                const ids = Object.keys(appState.students);
-                if (appState.currentStudentId === studentId) appState.currentStudentId = ids[0] || '';
-                saveState(true);
+                removeStudentRecord(studentId);
                 renderStudentHubCards();
                 renderStudentSelector();
                 if (window.lucide) lucide.createIcons();
@@ -2010,9 +2133,7 @@
             }
             const stu = getCurrentStudent();
             openCustomModal('학생 프로필 삭제', `[${stu.meta.name}] 학생의 모든 평가 기록을 삭제하시겠습니까?`, () => {
-                delete appState.students[stu.id];
-                appState.currentStudentId = Object.keys(appState.students)[0];
-                saveState(true);
+                removeStudentRecord(stu.id);
                 renderAll();
                 showToast('학생 프로필이 삭제되었습니다.');
             });
