@@ -307,6 +307,14 @@
 
             <!-- 학생 선택 및 데이터 관리 툴바 -->
             <div class="flex flex-wrap items-center gap-2">
+                <button onclick="goHome()" title="학생 선택 화면(홈)으로 이동" class="px-3 py-2 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 text-xs font-bold flex items-center gap-1 transition">
+                    <i data-lucide="home" class="w-3.5 h-3.5"></i>
+                    <span>홈으로 이동</span>
+                </button>
+                <button onclick="goBackStep()" title="이전 작업으로" class="px-3 py-2 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 text-xs font-bold flex items-center gap-1 transition">
+                    <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+                    <span>이전 작업으로</span>
+                </button>
                 <div id="header-user-pill" class="hidden items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-[11px] font-extrabold text-emerald-900">
                     <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
                     <span id="header-user-name">내 계정</span>
@@ -327,13 +335,6 @@
                 <button onclick="openQRModal()" title="QR 코드 보기" class="p-2 rounded-xl bg-slate-100 text-indigo-700 hover:bg-slate-200 transition">
                     <i data-lucide="qr-code" class="w-4 h-4"></i>
                 </button>
-                <button onclick="exportStudentJSON()" title="JSON 백업 저장" class="p-2 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
-                    <i data-lucide="download" class="w-4 h-4"></i>
-                </button>
-                <label title="JSON 파일 불러오기" class="p-2 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer">
-                    <i data-lucide="upload" class="w-4 h-4"></i>
-                    <input type="file" id="json-import-input" accept=".json" onchange="importStudentJSON(event)" class="hidden">
-                </label>
                 <button onclick="confirmDeleteStudent()" title="현재 학생 삭제" class="p-2 rounded-xl bg-rose-50 text-rose-600 hover:bg-rose-100 transition">
                     <i data-lucide="trash-2" class="w-4 h-4"></i>
                 </button>
@@ -2008,6 +2009,23 @@
 
             renderStudentHubCards();
             if (window.lucide) lucide.createIcons();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function goHome() {
+            returnToStudentHub();
+        }
+
+        function goBackStep() {
+            if (!isStudentSelectedView) {
+                showToast('이전 작업이 없습니다. 현재 학생 선택 화면입니다.');
+                return;
+            }
+            if (activeMainTab) {
+                returnToMethodHub();
+            } else {
+                returnToStudentHub();
+            }
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
